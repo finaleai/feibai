@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1613">
+<title>飞白</title>
+<meta name="description" content="驾一只白鹤飞过水墨长卷，用尾迹写成一首唐诗。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b5372a'/%3E%3Cpath d='M5 20c6-1 9-4 12-9 2 4 5 6 10 7-6 0-9 1-12 5-2-2-5-3-10-3z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="is-title in-scroll">
+
+<canvas id="scene" role="img" aria-label="自右向左展开的水墨山水长卷，一只白鹤飞行其间"></canvas>
+
+<div id="hud">
+  <div class="mount mount-top" aria-hidden="true"></div>
+  <div class="mount mount-bottom" aria-hidden="true"></div>
+
+  <div id="side">
+    <section id="slip" aria-label="已写成的诗句">
+      <canvas></canvas>
+      <p><b id="count">0</b><span id="total">/28 字</span></p>
+    </section>
+    <section id="ink" aria-label="余墨与笔势">
+      <div class="power">
+        <div class="style"><canvas width="120" height="120" aria-hidden="true"></canvas></div>
+        <div class="reeds" role="meter" aria-label="笔势" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i></i><i></i><i></i><i></i></div>
+        <span id="chain"></span>
+      </div>
+      <div class="line"><b>墨</b><div class="stroke" role="meter" aria-label="余墨" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="dry"></i><i class="wet"></i></div></div>
+      <output id="score">0</output>
+    </section>
+  </div>
+
+  <div id="map" aria-label="全卷进度">
+    <div class="paint"><canvas class="d"></canvas><canvas class="n"></canvas><div class="veil"></div></div>
+    <div class="dots"></div>
+    <div class="old" hidden></div>
+    <div class="boat" hidden></div>
+    <div class="me"></div>
+    <span class="place"></span>
+  </div>
+
+  <nav id="tags" aria-label="操作">
+    <div class="tag steer"><b>升降</b><small>上下键 / W S</small></div>
+    <button class="tag" data-act="boost" type="button"><b>疾飞</b><small>按住 空格</small></button>
+    <button class="tag key ring" data-act="circle" type="button"><b>画圈</b><small>圈住佳景</small><kbd>E</kbd></button>
+    <button class="tag key" data-act="mode" type="button"><b>入画</b><small>自由飞行</small><kbd>F</kbd></button>
+    <button class="tag key" data-act="night" type="button"><b>入夜</b><small>换作夜景</small><kbd>N</kbd></button>
+  </nav>
+  <nav id="tools" aria-label="其他操作">
+    <button class="tag mini" data-act="ghost" type="button" aria-pressed="true" hidden><b>旧迹</b><kbd>G</kbd></button>
+    <button class="tag mini" data-act="restart" type="button"><b>重来</b><kbd>R</kbd></button>
+    <button class="tag mini" data-act="pause" type="button"><b>停笔</b><kbd>P</kbd></button>
+    <button class="tag mini" data-act="mute" type="button" aria-pressed="false"><b>静音</b><kbd>M</kbd></button>
+  </nav>
+
+  <div id="hint" role="status" aria-live="polite"></div>
+  <div id="callout" aria-hidden="true"></div>
+  <div id="pops" aria-hidden="true"></div>
+  <div id="streak" aria-hidden="true"><b></b><span></span></div>
+  <div id="aim" aria-hidden="true"><b></b><kbd>E</kbd></div>
+  <div id="lead" aria-hidden="true"><b>轻舟</b><span></span></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="arrow" aria-hidden="true"><i></i><canvas width="96" height="96"></canvas><span></span></div>
+</div>
+
+<div id="shelf"><nav class="scrolls" aria-label="选一卷"></nav><nav class="shapes" aria-label="换山势"></nav></div>
+
+<section id="title" class="panel" aria-labelledby="t-name">
+  <h1 id="t-name"><span class="sr">飞白</span><canvas aria-hidden="true"></canvas></h1>
+  <div class="intro">
+    <p>你是一只白鹤，尾羽蘸着墨。</p>
+    <p>循一缕红丝，自右向左飞，</p>
+    <p>穿过<span class="n">二十八</span>个朱圈，</p>
+    <p>写成<span class="w">李白《早发白帝城》</span>。</p>
+    <p class="tip"></p>
+    <p class="best" hidden></p>
+  </div>
+  <div class="start"><button class="go" data-act="start" type="button">起笔<kbd>Enter</kbd></button><button class="alt" data-act="album" type="button">印谱<kbd>Y</kbd></button></div>
+</section>
+
+<section id="pause" class="panel card" role="dialog" aria-label="已停笔" hidden>
+  <h2>停笔</h2>
+  <p>画卷停在这里，随时可以接着写。</p>
+  <p class="key">诗签上，三角要入画去取，月牙入夜才显，空圈日间才显。</p>
+  <div class="row">
+    <button class="go" data-act="pause" type="button">继续<kbd>P</kbd></button>
+    <button class="alt" data-act="restart" type="button">从头展卷<kbd>R</kbd></button>
+    <button class="alt" data-act="shelf" type="button">换一卷<kbd>T</kbd></button>
+  </div>
+</section>
+
+<section id="dry" class="panel card" role="dialog" aria-label="墨尽" hidden>
+  <h2>墨尽</h2>
+  <p class="msg"></p>
+  <div class="row">
+    <button class="go" data-act="resume" type="button">蘸墨再飞<kbd>Enter</kbd></button>
+    <button class="alt" data-act="restart" type="button">从头展卷<kbd>R</kbd></button>
+  </div>
+</section>
+
+<section id="album" class="panel card" role="dialog" aria-label="印谱" hidden>
+  <h2>印谱</h2>
+  <p class="msg"></p>
+  <ul class="seals"></ul>
+  <div class="inks" role="radiogroup" aria-label="墨色"></div>
+  <div class="row"><button class="go" data-act="album" type="button">合上<kbd>Y</kbd></button></div>
+</section>
+
+<section id="end" class="panel" role="dialog" aria-label="收卷" hidden>
+  <div class="sheet">
+    <div class="record"><div class="reel"></div></div>
+    <div class="colophon">
+      <div class="verse"></div>
+      <div class="verdict">
+        <div class="top"><div class="grade"></div><p class="mark"><output></output><span></span></p></div>
+        <dl></dl>
+        <p class="note"></p>
+        <div class="won"><span class="stamps"></span><p></p><button class="alt" data-act="album" type="button"><span>印谱</span><kbd>Y</kbd></button></div>
+        <div class="row"><button class="go" data-act="restart" type="button">再飞一次<kbd>Enter</kbd></button><button class="alt" data-act="shape" type="button">换山势<kbd>V</kbd></button><button class="alt" data-act="shelf" type="button">换一卷<kbd>T</kbd></button><button class="alt" data-act="save" type="button">存画<kbd>S</kbd></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="curtain" aria-hidden="true"><div class="desk"><span>研墨</span></div><div class="rod"></div></div>
+<section id="fail" class="panel card" hidden><h2>画不出来</h2><p></p></section>
+
+<script src="js/core/math.js"></script>
+<script src="js/scrolls/baidi.js"></script>
+<script src="js/scrolls/jiangxue.js"></script>
+<script src="js/scrolls/fengqiao.js"></script>
+<script src="js/core/shape.js"></script>
+<script src="js/core/course.js"></script>
+<script src="js/core/world.js"></script>
+<script src="js/core/game.js"></script>
+<script src="js/core/seals.js"></script>
+<script src="js/view/strokes.js"></script>
+<script src="js/view/brush.js"></script>
+<script src="js/view/textures.js"></script>
+<script src="js/view/sprites.js"></script>
+<script src="js/view/shaders.js"></script>
+<script src="js/view/mat.js"></script>
+<script src="js/view/camera.js"></script>
+<script src="js/view/scenery.js"></script>
+<script src="js/view/crane.js"></script>
+<script src="js/view/render.js"></script>
+<script src="js/view/stage.js"></script>
+<script src="js/view/pace.js"></script>
+<script src="js/ui/audio.js"></script>
+<script src="js/ui/input.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
